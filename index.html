@@ -1,173 +1,21 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bingo Pro - 1 a 75</title>
-    <style>
-        :root {
-            --primary: #2c3e50;
-            --accent: #27ae60;
-            --bg: #f4f7f6;
-        }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; }
-        
-        .main-layout { display: flex; gap: 20px; padding: 20px; max-width: 1200px; width: 100%; }
-        
-        /* Painel Esquerdo: Controles e Número Atual */
-        .left-panel { flex: 2; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        
-        #numero-atual { font-size: 150px; font-weight: 900; color: var(--primary); margin: 10px 0; line-height: 1; }
-        
-        .config-box { background: #ecf0f1; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; }
-        .config-box label { display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px; }
-
-        .controles button { padding: 12px 25px; font-size: 16px; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; transition: 0.2s; }
-        #btn-iniciar { background: var(--accent); color: white; }
-        #btn-parar { background: #e74c3c; color: white; }
-        .btn-reset { background: #95a5a6; color: white; }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        /* Painel Direito: Histórico */
-        .right-panel { flex: 1; background: #fff; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-height: 80vh; overflow-y: auto; }
-        .historico-item { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; font-weight: bold; }
-        .historico-item:first-child { color: var(--accent); font-size: 1.2em; background: #f0fff4; }
-
-        /* Grid das Bolas */
-        .grid-container { width: 100%; max-width: 1100px; padding-bottom: 50px; }
-        .grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 8px; margin-top: 20px; }
-        .bola { aspect-ratio: 1; line-height: 2.5; background: #fff; border: 2px solid #ddd; border-radius: 50%; font-size: 14px; font-weight: bold; color: #bbb; text-align: center; }
-        .bola.sorteada { background: var(--primary); color: white; border-color: var(--primary); }
-    </style>
-</head>
-<body>
-
-    <h1>Bingo</h1>
-
-    <div class="main-layout">
-        <div class="left-panel">
-            <div class="config-box">
-                <div>
-                    <label>Intervalo (segundos): <span id="val-intervalo">7</span>s</label>
-                    <input type="range" id="input-intervalo" min="3" max="20" value="7" oninput="document.getElementById('val-intervalo').innerText = this.value">
-                </div>
-                <div>
-                    <label>Repetir voz (vezes):</label>
-                    <input type="number" id="input-repeticao" min="1" max="5" value="2">
-                </div>
-            </div>
-
-            <div id="numero-atual">--</div>
-            
-            <div class="controles">
-                <button id="btn-iniciar" onclick="iniciarBingo()">INICIAR BINGO</button>
-                <button id="btn-parar" onclick="pararBingo()" disabled>PAUSAR</button>
-                <button class="btn-reset" onclick="location.reload()">REINICIAR TUDO</button>
-            </div>
-            <p id="status">Pronto para começar!</p>
-        </div>
-
-        <div class="right-panel">
-            <h3>Histórico (Ordem)</h3>
-            <div id="historico">
-                <div style="color: #999; font-style: italic;">Nenhuma pedra sorteada</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid-container">
-        <h3>Painel Geral (1-75)</h3>
-        <div class="grid" id="painel"></div>
-    </div>
-
-<script>
-    let numerosSorteados = [];
-    let intervaloTimer = null;
-    const totalNumeros = 75;
-    const synth = window.speechSynthesis;
-
-    // Criar as 75 bolas no painel
-    const painel = document.getElementById('painel');
-    for (let i = 1; i <= totalNumeros; i++) {
-        let bola = document.createElement('div');
-        bola.id = `bola-${i}`;
-        bola.className = 'bola';
-        bola.innerText = i;
-        painel.appendChild(bola);
-    }
-
-    function falar(texto) {
-        const repeticoes = parseInt(document.getElementById('input-repeticao').value);
-        
-        // Cancela falas pendentes antes de começar a nova
-        synth.cancel();
-
-        for (let i = 0; i < repeticoes; i++) {
-            const utter = new SpeechSynthesisUtterance(texto);
-            utter.lang = 'pt-BR';
-            utter.rate = 1.0;
-            // Adiciona um pequeno intervalo entre as repetições
-            if (i > 0) utter.pauseBefore = 2; 
-            synth.speak(utter);
+function falar(txt) {
+    const rep = parseInt(document.getElementById('input-rep').value);
+    
+    // Criamos a URL da voz do Google Tradutor (BR)
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(txt)}&tl=pt-BR&client=tw-ob`;
+    
+    // Função para tocar o áudio e repetir se necessário
+    let cont = 0;
+    function tocar() {
+        if (cont < rep) {
+            let audio = new Audio(url);
+            audio.play();
+            audio.onended = () => {
+                cont++;
+                setTimeout(tocar, 500); // Meio segundo de pausa entre repetições
+            };
         }
     }
-
-    function atualizarHistorico(num) {
-        const histDiv = document.getElementById('historico');
-        if (numerosSorteados.length === 1) histDiv.innerHTML = '';
-        
-        const item = document.createElement('div');
-        item.className = 'historico-item';
-        item.innerHTML = `<span>Pedra #${numerosSorteados.length}</span> <span>${num}</span>`;
-        histDiv.prepend(item);
-    }
-
-    function sortearProximo() {
-        if (numerosSorteados.length >= totalNumeros) {
-            pararBingo();
-            falar("Fim do sorteio. confiram as cartelas.");
-            document.getElementById('status').innerText = "FIM DE JOGO!";
-            return;
-        }
-
-        let num;
-        do {
-            num = Math.floor(Math.random() * totalNumeros) + 1;
-        } while (numerosSorteados.includes(num));
-
-        numerosSorteados.push(num);
-        
-        // Interface
-        document.getElementById('numero-atual').innerText = num;
-        document.getElementById(`bola-${num}`).classList.add('sorteada');
-        document.getElementById('status').innerText = `Sorteados: ${numerosSorteados.length} de 75`;
-
-        atualizarHistorico(num);
-        falar(`Número ${num}`);
-    }
-
-    function iniciarBingo() {
-        // Bloqueia configs durante o jogo
-        document.getElementById('input-intervalo').disabled = true;
-        document.getElementById('input-repeticao').disabled = true;
-        
-        document.getElementById('btn-iniciar').disabled = true;
-        document.getElementById('btn-parar').disabled = false;
-
-        const segundos = parseInt(document.getElementById('input-intervalo').value) * 1000;
-        
-        sortearProximo(); 
-        intervaloTimer = setInterval(sortearProximo, segundos);
-    }
-
-    function pararBingo() {
-        clearInterval(intervaloTimer);
-        document.getElementById('btn-iniciar').disabled = false;
-        document.getElementById('btn-parar').disabled = true;
-        document.getElementById('input-intervalo').disabled = false;
-        document.getElementById('input-repeticao').disabled = false;
-    }
-</script>
-
-</body>
-</html>
+    
+    tocar();
+}

@@ -1,21 +1,167 @@
-function falar(txt) {
-    const rep = parseInt(document.getElementById('input-rep').value);
-    
-    // Criamos a URL da voz do Google Tradutor (BR)
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(txt)}&tl=pt-BR&client=tw-ob`;
-    
-    // Função para tocar o áudio e repetir se necessário
-    let cont = 0;
-    function tocar() {
-        if (cont < rep) {
-            let audio = new Audio(url);
-            audio.play();
-            audio.onended = () => {
-                cont++;
-                setTimeout(tocar, 500); // Meio segundo de pausa entre repetições
-            };
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Bingo TV - 1 a 75</title>
+    <style>
+        :root {
+            --primary: #1a252f;
+            --accent: #27ae60;
+            --highlight: #f39c12;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            background-color: #000; /* Fundo preto para melhor contraste na TV */
+            color: white;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden; /* Evita rolagem desnecessária */
+        }
+        
+        .layout-tv { 
+            display: grid; 
+            grid-template-columns: 350px 1fr 250px; 
+            gap: 20px; 
+            height: 95vh;
+        }
+
+        /* Lado Esquerdo: Config e Status */
+        .config-side { background: #222; padding: 20px; border-radius: 15px; border: 2px solid #444; }
+        
+        /* Centro: Número Grande */
+        .main-display { 
+            background: #111; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            border-radius: 20px;
+            border: 4px solid var(--accent);
+        }
+        #numero-atual { font-size: 280px; line-height: 1; font-weight: bold; color: var(--highlight); }
+        .label-grande { font-size: 40px; color: #aaa; text-transform: uppercase; }
+
+        /* Lado Direito: Histórico */
+        .history-side { background: #222; padding: 15px; border-radius: 15px; overflow-y: hidden; }
+        .hist-item { font-size: 35px; padding: 10px; border-bottom: 1px solid #444; text-align: center; }
+        .hist-item.novo { color: var(--highlight); font-weight: bold; border-left: 5px solid var(--highlight); }
+
+        /* Painel Inferior: Bolas */
+        .grid-bolas { 
+            grid-column: 1 / span 3; 
+            display: grid; 
+            grid-template-columns: repeat(15, 1fr); 
+            gap: 5px; 
+            margin-top: 10px;
+        }
+        .bola { 
+            background: #333; 
+            color: #666; 
+            height: 45px; 
+            line-height: 45px; 
+            text-align: center; 
+            border-radius: 5px; 
+            font-size: 22px; font-weight: bold; 
+        }
+        .bola.sorteada { background: var(--accent); color: white; }
+
+        button { 
+            width: 100%; padding: 20px; margin: 10px 0; font-size: 20px; 
+            font-weight: bold; border-radius: 10px; border: none; cursor: pointer;
+        }
+        #btn-iniciar { background: var(--accent); color: white; }
+        #btn-parar { background: #e74c3c; color: white; }
+        input { width: 100%; height: 40px; }
+    </style>
+</head>
+<body>
+
+    <div class="layout-tv">
+        <div class="config-side">
+            <h2 style="color:var(--accent)">BINGO TV</h2>
+            <label>Intervalo: <span id="v-int">7</span>s</label>
+            <input type="range" id="input-int" min="4" max="20" value="7" oninput="document.getElementById('v-int').innerText=this.value">
+            
+            <label>Repetir Voz:</label>
+            <input type="number" id="input-rep" value="2" min="1">
+
+            <button id="btn-iniciar" onclick="iniciar()">INICIAR</button>
+            <button id="btn-parar" onclick="parar()" disabled>PAUSAR</button>
+            <button onclick="location.reload()" style="background:#555; color:white;">REINICIAR</button>
+            
+            <p id="status" style="font-size:20px; margin-top:20px;"></p>
+        </div>
+
+        <div class="main-display">
+            <div class="label-grande">Número Sorteadas</div>
+            <div id="numero-atual">--</div>
+            <div id="contagem-total" style="font-size: 30px;">0 / 75</div>
+        </div>
+
+        <div class="history-side">
+            <h3 style="text-align:center">ÚLTIMOS</h3>
+            <div id="historico"></div>
+        </div>
+
+        <div class="grid-bolas" id="painel"></div>
+    </div>
+
+<script>
+    let sorteados = [];
+    let timer = null;
+    const synth = window.speechSynthesis;
+
+    // Gerar painel
+    const painel = document.getElementById('painel');
+    for (let i = 1; i <= 75; i++) {
+        let b = document.createElement('div');
+        b.id = `b-${i}`; b.className = 'bola'; b.innerText = i;
+        painel.appendChild(b);
+    }
+
+    function falar(txt) {
+        const rep = parseInt(document.getElementById('input-rep').value);
+        synth.cancel();
+        for (let i = 0; i < rep; i++) {
+            const u = new SpeechSynthesisUtterance(txt);
+            u.lang = 'pt-BR';
+            u.rate = 0.8; // Mais lento para eco de sala
+            synth.speak(u);
         }
     }
-    
-    tocar();
-}
+
+    function sortear() {
+        if (sorteados.length >= 75) { parar(); falar("Fim de jogo"); return; }
+        
+        let n;
+        do { n = Math.floor(Math.random() * 75) + 1; } while (sorteados.includes(n));
+        
+        sorteados.push(n);
+        document.getElementById('numero-atual').innerText = n;
+        document.getElementById(`b-${n}`).className = 'bola sorteada';
+        document.getElementById('contagem-total').innerText = `${sorteados.length} / 75`;
+        
+        // Histórico limitado aos últimos 5 para não quebrar o layout da TV
+        const hist = document.getElementById('historico');
+        hist.innerHTML = `<div class="hist-item novo">${n}</div>` + hist.innerHTML;
+        if (hist.children.length > 6) hist.removeChild(hist.lastChild);
+
+        falar(`Número ${n}`);
+    }
+
+    function iniciar() {
+        document.getElementById('btn-iniciar').disabled = true;
+        document.getElementById('btn-parar').disabled = false;
+        const tempo = document.getElementById('input-int').value * 1000;
+        sortear();
+        timer = setInterval(sortear, tempo);
+    }
+
+    function parar() {
+        clearInterval(timer);
+        document.getElementById('btn-iniciar').disabled = false;
+        document.getElementById('btn-parar').disabled = true;
+    }
+</script>
+</body>
+</html>
